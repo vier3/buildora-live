@@ -77,6 +77,29 @@
         will-change: auto;
       }
     }
+    #services-all.services-scroll-ready .service-scroll-item {
+      opacity: 0;
+      filter: blur(7px);
+      transform: translateY(38px) scale(0.96);
+      transition: opacity 700ms cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 700ms cubic-bezier(0.22, 1, 0.36, 1),
+                  filter 700ms ease;
+      transition-delay: var(--service-delay, 0ms);
+    }
+    #services-all.services-scroll-ready .service-scroll-item.is-visible {
+      opacity: 1;
+      filter: blur(0);
+      transform: translateY(0) scale(1);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #services-all.services-scroll-ready .service-scroll-item,
+      #services-all.services-scroll-ready .service-scroll-item.is-visible {
+        opacity: 1;
+        filter: none;
+        transform: none;
+        transition: none;
+      }
+    }
   </style>
 </head>
 <body class="bg-[#0B0F19] text-gray-100 antialiased bg-mesh min-h-screen flex flex-col">
@@ -1414,6 +1437,40 @@ function closeServiceModal() {
 }
 </script>
 
+<script>
+(() => {
+  const catalog = document.getElementById("services-all");
+  if (!catalog || !("IntersectionObserver" in window)) return;
+
+  const grids = Array.from(catalog.querySelectorAll(":scope .grid"));
+  const items = [];
+  grids.forEach((grid) => {
+    const directItems = Array.from(grid.children).filter((item) =>
+      item.matches("a, div")
+    );
+    directItems.forEach((item, index) => {
+      item.classList.add("service-scroll-item");
+      item.style.setProperty("--service-delay", `${index * 110}ms`);
+      items.push(item);
+    });
+  });
+  if (!items.length) return;
+
+  catalog.classList.add("services-scroll-ready");
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add("is-visible");
+      observer.unobserve(entry.target);
+    });
+  }, {
+    threshold: 0.12,
+    rootMargin: "0px 0px -8% 0px"
+  });
+
+  items.forEach((item) => observer.observe(item));
+})();
+</script>
 
 <!-- PREMIUM NOTIFICATION TOAST -->
 <div id="appToast" class="fixed bottom-6 right-6 z-50 transform translate-y-32 opacity-0 transition-all duration-300 pointer-events-none max-w-md w-full px-4">
