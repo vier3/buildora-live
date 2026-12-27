@@ -1475,6 +1475,8 @@ function hideToast() {
   if (!layers.length && !scrollLayers.length) return;
 
   let frameRequested = false;
+  let pointerX = 0;
+  let pointerY = 0;
   const updateParallax = () => {
     frameRequested = false;
     if (motionPreference.matches) {
@@ -1504,11 +1506,13 @@ function hideToast() {
       const limit = window.innerWidth < 768 ? 16 : 38;
       const verticalOffset = normalizedDistance * limit * depth;
       const horizontalOffset = normalizedDistance * (window.innerWidth < 768 ? 4 : 12) * (index % 2 === 0 ? -1 : 1);
+      const pointerHorizontal = pointerX * 10 * depth;
+      const pointerVertical = pointerY * 7 * depth;
       const revealDistance = rect.top - viewportHeight * 0.82;
       const reveal = Math.max(0, Math.min(1, 1 - revealDistance / (viewportHeight * 0.42)));
       const scale = 0.985 + reveal * 0.015;
       layer.setAttribute("data-scroll-depth", "");
-      layer.style.transform = `translate3d(${horizontalOffset.toFixed(2)}px, ${verticalOffset.toFixed(2)}px, 0) scale(${scale.toFixed(3)})`;
+      layer.style.transform = `translate3d(${(horizontalOffset + pointerHorizontal).toFixed(2)}px, ${(verticalOffset + pointerVertical).toFixed(2)}px, 0) scale(${scale.toFixed(3)})`;
       layer.style.opacity = Math.max(0.68, reveal).toFixed(3);
     });
   };
@@ -1520,6 +1524,18 @@ function hideToast() {
 
   window.addEventListener("scroll", requestParallaxUpdate, { passive: true });
   window.addEventListener("resize", requestParallaxUpdate);
+  if (window.matchMedia("(pointer: fine)").matches) {
+    window.addEventListener("pointermove", (event) => {
+      pointerX = (event.clientX / window.innerWidth - 0.5) * 2;
+      pointerY = (event.clientY / window.innerHeight - 0.5) * 2;
+      requestParallaxUpdate();
+    }, { passive: true });
+    document.documentElement.addEventListener("mouseleave", () => {
+      pointerX = 0;
+      pointerY = 0;
+      requestParallaxUpdate();
+    });
+  }
   if (motionPreference.addEventListener) {
     motionPreference.addEventListener("change", requestParallaxUpdate);
   } else {
