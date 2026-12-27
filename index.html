@@ -116,6 +116,13 @@
       backdrop-filter: blur(16px);
       box-shadow: 0 12px 35px rgba(0, 0, 0, 0.24);
     }
+    #services-all .service-scroll-content {
+      transition: opacity 220ms ease, transform 220ms ease;
+    }
+    #services-all .service-scroll-content.is-changing {
+      opacity: 0.25;
+      transform: translateY(7px);
+    }
     #services-all .service-scroll-progress {
       height: 3px;
       overflow: hidden;
@@ -1502,19 +1509,31 @@ function closeServiceModal() {
   const status = document.createElement("div");
   status.className = "service-scroll-status";
   status.innerHTML =
-    '<div class="flex items-center justify-between gap-4 mb-2">' +
-      '<span class="text-xs font-semibold uppercase tracking-wider text-gray-400" data-service-current></span>' +
-      '<span class="text-xs font-mono text-cyan-400 tabular-nums" data-service-count></span>' +
-    '</div>' +
-    '<div class="text-sm sm:text-base font-semibold text-white mb-3 min-h-5" data-service-title></div>' +
-    '<div class="service-scroll-progress" aria-hidden="true"><span></span></div>';
+    '<div class="service-scroll-content">' +
+      '<div class="flex items-center justify-between gap-4 mb-2">' +
+        '<span class="text-xs font-semibold uppercase tracking-wider text-gray-400" data-service-current></span>' +
+        '<span class="text-xs font-mono text-cyan-400 tabular-nums" data-service-count></span>' +
+      '</div>' +
+      '<div class="text-base sm:text-lg font-bold text-white mb-2 min-h-6" data-service-title></div>' +
+      '<p class="text-xs sm:text-sm text-gray-400 leading-relaxed mb-3" data-service-description></p>' +
+      '<div class="flex items-center justify-between gap-4 mb-3">' +
+        '<span class="text-sm font-bold text-cyan-300" data-service-price></span>' +
+        '<a class="text-xs font-semibold text-white hover:text-cyan-300 transition-colors" data-service-link></a>' +
+      '</div>' +
+      '<div class="service-scroll-progress" aria-hidden="true"><span></span></div>' +
+    '</div>';
   const heading = catalog.querySelector(":scope > .max-w-7xl > .text-center");
   heading?.after(status);
 
   const currentLabel = status.querySelector("[data-service-current]");
   const currentCount = status.querySelector("[data-service-count]");
   const currentTitle = status.querySelector("[data-service-title]");
+  const currentDescription = status.querySelector("[data-service-description]");
+  const currentPrice = status.querySelector("[data-service-price]");
+  const currentLink = status.querySelector("[data-service-link]");
+  const content = status.querySelector(".service-scroll-content");
   const progressBar = status.querySelector(".service-scroll-progress > span");
+  let previousActiveIndex = -1;
   const updateActiveService = () => {
     const scrollableDistance = Math.max(1, catalog.offsetHeight - window.innerHeight);
     const progress = Math.max(0, Math.min(1,
@@ -1527,12 +1546,29 @@ function closeServiceModal() {
       if (isActive) item.setAttribute("aria-current", "step");
       else item.removeAttribute("aria-current");
     });
-    currentLabel.textContent = document.documentElement.lang === "en"
-      ? "NOW VIEWING"
-      : "ЗАРАЗ ПЕРЕГЛЯДАЄТЕ";
-    currentCount.textContent = `${String(activeIndex + 1).padStart(2, "0")} / ${String(items.length).padStart(2, "0")}`;
-    currentTitle.textContent =
-      items[activeIndex].querySelector("h4, h3")?.textContent.trim() || "";
+    if (activeIndex !== previousActiveIndex) {
+      const activeItem = items[activeIndex];
+      const serviceTitle = activeItem.querySelector("h4, h3");
+      const serviceDescription = activeItem.querySelector("p");
+      const servicePrice = activeItem.querySelector(".font-mono, .text-3xl");
+      const priceText = servicePrice?.textContent.trim() || "";
+      const serviceLink = activeItem.matches("a")
+        ? activeItem
+        : activeItem.querySelector("a[href]");
+
+      content.classList.add("is-changing");
+      currentLabel.textContent = "ЗАРАЗ ПЕРЕГЛЯДАЄТЕ";
+      currentCount.textContent = `${String(activeIndex + 1).padStart(2, "0")} / ${String(items.length).padStart(2, "0")}`;
+      currentTitle.textContent = serviceTitle?.textContent.trim() || "";
+      currentDescription.textContent = serviceDescription?.textContent.trim() || "";
+      currentPrice.textContent = !priceText || /^[–—-]+$/.test(priceText)
+        ? "Ціна за запитом"
+        : priceText;
+      currentLink.href = serviceLink?.href || "#contact";
+      currentLink.textContent = "Переглянути послугу →";
+      requestAnimationFrame(() => content.classList.remove("is-changing"));
+      previousActiveIndex = activeIndex;
+    }
     progressBar.style.width = `${((activeIndex + 1) / items.length) * 100}%`;
   };
 
