@@ -62,6 +62,9 @@
     [data-parallax-speed] {
       will-change: transform;
     }
+    [data-scroll-depth] {
+      will-change: transform, opacity;
+    }
     @media (prefers-reduced-motion: reduce) {
       [data-parallax-speed] {
         transform: none !important;
@@ -1462,18 +1465,28 @@ function hideToast() {
 <script>
 (() => {
   const layers = Array.from(document.querySelectorAll("[data-parallax-speed]"));
+  const scrollLayers = Array.from(document.querySelectorAll(
+    "main section > .max-w-7xl > .text-center, " +
+    "main section > .max-w-7xl > .grid, " +
+    "main section > .max-w-7xl > [class*='rounded-2xl']"
+  ));
   const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
-  if (!layers.length) return;
+  if (!layers.length && !scrollLayers.length) return;
 
   let frameRequested = false;
   const updateParallax = () => {
     frameRequested = false;
     if (motionPreference.matches) {
       layers.forEach((layer) => layer.style.removeProperty("transform"));
+      scrollLayers.forEach((layer) => {
+        layer.style.removeProperty("transform");
+        layer.style.removeProperty("opacity");
+      });
       return;
     }
 
     const viewportCenter = window.innerHeight / 2;
+    const viewportHeight = window.innerHeight;
     layers.forEach((layer) => {
       const { top, height } = layer.getBoundingClientRect();
       const distanceFromCenter = viewportCenter - (top + height / 2);
@@ -1481,6 +1494,19 @@ function hideToast() {
       const limit = window.innerWidth < 768 ? 18 : 42;
       const offset = Math.max(-limit, Math.min(limit, distanceFromCenter * speed));
       layer.style.transform = `translate3d(0, ${offset.toFixed(2)}px, 0)`;
+    });
+    scrollLayers.forEach((layer) => {
+      const rect = layer.getBoundingClientRect();
+      const distanceFromCenter = viewportCenter - (rect.top + rect.height / 2);
+      const normalizedDistance = Math.max(-1, Math.min(1, distanceFromCenter / viewportHeight));
+      const depth = layer.classList.contains("text-center") ? 1 : -0.64;
+      const limit = window.innerWidth < 768 ? 12 : 28;
+      const offset = normalizedDistance * limit * depth;
+      const revealDistance = rect.top - viewportHeight * 0.82;
+      const reveal = Math.max(0, Math.min(1, 1 - revealDistance / (viewportHeight * 0.42)));
+      layer.setAttribute("data-scroll-depth", "");
+      layer.style.transform = `translate3d(0, ${offset.toFixed(2)}px, 0)`;
+      layer.style.opacity = Math.max(0.72, reveal).toFixed(3);
     });
   };
   const requestParallaxUpdate = () => {
