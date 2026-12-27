@@ -59,6 +59,20 @@
         radial-gradient(circle at 85% 65%, rgba(6, 182, 212, 0.12) 0%, transparent 40%);
       background-attachment: fixed;
     }
+    [data-parallax-speed] {
+      will-change: transform;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      [data-parallax-speed] {
+        transform: none !important;
+        will-change: auto;
+      }
+    }
+    @media (max-width: 767px) {
+      [data-parallax-speed] {
+        will-change: auto;
+      }
+    }
   </style>
 </head>
 <body class="bg-[#0B0F19] text-gray-100 antialiased bg-mesh min-h-screen flex flex-col">
@@ -131,11 +145,13 @@
 
     <!-- 1. HERO SECTION -->
     <section class="relative pt-12 pb-24 md:pt-24 md:pb-32 overflow-hidden">
+      <div aria-hidden="true" data-parallax-speed="0.09" class="pointer-events-none absolute -left-28 top-20 h-72 w-72 rounded-full border border-violet-400/10 bg-violet-500/5 blur-3xl"></div>
+      <div aria-hidden="true" data-parallax-speed="-0.07" class="pointer-events-none absolute -right-24 bottom-0 h-80 w-80 rounded-full border border-cyan-400/10 bg-cyan-500/5 blur-3xl"></div>
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
           
           <!-- Hero Content Left -->
-          <div class="lg:col-span-7 space-y-6 text-center lg:text-left">
+          <div data-parallax-speed="0.035" class="lg:col-span-7 space-y-6 text-center lg:text-left">
             <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 text-xs font-semibold uppercase tracking-wider">
               <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
               <span data-i18n="hero.kicker">Розробка під ключ • Запуск за 3–7 днів</span>
@@ -1462,7 +1478,8 @@ function hideToast() {
       const { top, height } = layer.getBoundingClientRect();
       const distanceFromCenter = viewportCenter - (top + height / 2);
       const speed = Number(layer.dataset.parallaxSpeed);
-      const offset = Math.max(-36, Math.min(36, distanceFromCenter * speed));
+      const limit = window.innerWidth < 768 ? 18 : 42;
+      const offset = Math.max(-limit, Math.min(limit, distanceFromCenter * speed));
       layer.style.transform = `translate3d(0, ${offset.toFixed(2)}px, 0)`;
     });
   };
